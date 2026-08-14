@@ -17,6 +17,7 @@ and then (default ``--url http://127.0.0.1``)::
     python scripts/boptest/run_baseline.py
 """
 
+import json
 from argparse import ArgumentParser
 
 import matplotlib.pyplot as plt
@@ -40,7 +41,14 @@ def _to_batched(obs: dict) -> dict:
     return {"state": state, "forecast": forecast}
 
 
-def run(url: str, n_horizon: int, step_period: int, episode_hours: float, output: str) -> None:
+def run(
+    url: str,
+    n_horizon: int,
+    step_period: int,
+    episode_hours: float,
+    output: str,
+    save_results: str | None = None,
+) -> None:
     env = BoptestEnv(
         cfg=BoptestEnvConfig(
             url=url,
@@ -83,6 +91,24 @@ def run(url: str, n_horizon: int, step_period: int, episode_hours: float, output
             print(f"  {key:>10}: {kpis[key]:.4f}")
     print(f"  total reward: {np.sum(rewards):.4f}")
 
+    if save_results:
+        results = {
+            "args": {
+                "url": url,
+                "n_horizon": n_horizon,
+                "step_period": step_period,
+                "episode_hours": episode_hours,
+            },
+            "kpis": {k: float(v) for k, v in kpis.items() if v is not None},
+            "total_reward": float(np.sum(rewards)),
+            "times": times,
+            "t_zone": t_zone,
+            "u": actions,
+        }
+        with open(save_results, "w") as f:
+            json.dump(results, f, indent=2)
+        print(f"Saved results to {save_results}")
+
     fig, (ax_t, ax_u) = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
     ax_t.plot(times, t_zone, label="zone temperature", color="tab:red")
     ax_t.fill_between(times, t_low, t_up, color="tab:green", alpha=0.15, label="comfort band")
@@ -107,6 +133,9 @@ if __name__ == "__main__":
     parser.add_argument("--step", type=int, default=900, help="Control step period [s]")
     parser.add_argument("--episode-hours", type=float, default=24.0, help="Episode length [h]")
     parser.add_argument("--output", default="boptest_baseline.png", help="Output plot path")
+    parser.add_argument(
+        "--save-results", default=None, help="Optional path to save KPIs and trajectories as JSON"
+    )
     args = parser.parse_args()
 
-    run(args.url, args.N, args.step, args.episode_hours, args.output)
+    run(args.url, args.N, args.step, args.episode_hours, args.output, args.save_results)

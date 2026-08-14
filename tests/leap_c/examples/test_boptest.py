@@ -89,6 +89,34 @@ def test_default_param_in_param_space(planner: BoptestPlanner):
     )
 
 
+def test_golden_regression(planner: BoptestPlanner):
+    """Planner outputs must match the stored golden reference exactly (regression anchor)."""
+    import generate_boptest_golden as gen
+
+    assert gen.N_HORIZON == N, "golden horizon must match the test fixture horizon"
+    data = np.load(gen.GOLDEN_PATH)
+    n_cases = int(data["n_cases"])
+
+    for i in range(n_cases):
+        case = {
+            "batch_size": int(data[f"case{i}_batch_size"]),
+            "t_zone": data[f"case{i}_t_zone"].tolist(),
+            "warmstart": bool(data[f"case{i}_warmstart"]),
+        }
+        for key in ("t_amb", "solar", "price", "t_lower", "t_upper"):
+            case[key] = float(data[f"case{i}_{key}"])
+
+        result = gen.run_case(planner, case)
+        for name in ("u0", "x", "u", "value"):
+            np.testing.assert_allclose(
+                result[name],
+                data[f"case{i}_{name}"],
+                rtol=1e-6,
+                atol=1e-8,
+                err_msg=f"case {i}, output {name}",
+            )
+
+
 @pytest.mark.skipif(
     not os.environ.get("BOPTEST_URL"),
     reason="needs a running BOPTEST server (set BOPTEST_URL)",
