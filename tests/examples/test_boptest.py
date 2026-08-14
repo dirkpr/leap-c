@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 import torch
 
-from leap_c.examples.boptest.acados_ocp import FORECAST_PARAM_NAMES
-from leap_c.examples.boptest.planner import BoptestPlanner, BoptestPlannerConfig
+from boptest_mpc.acados_ocp import FORECAST_PARAM_NAMES
+from boptest_mpc.planner import BoptestPlanner, BoptestPlannerConfig
 
 # Small horizon keeps the one-off acados solver build fast.
 N = 8
@@ -122,7 +122,7 @@ def test_golden_regression(planner: BoptestPlanner):
     reason="needs a running BOPTEST server (set BOPTEST_URL)",
 )
 def test_env_reset_step():
-    from leap_c.examples.boptest.env import BoptestEnv, BoptestEnvConfig
+    from boptest_mpc.env import BoptestEnv, BoptestEnvConfig
 
     cfg = BoptestEnvConfig(url=os.environ["BOPTEST_URL"], N_forecast=N, max_episode_length=3600)
     env = BoptestEnv(cfg=cfg)
@@ -135,3 +135,45 @@ def test_env_reset_step():
     obs, reward, terminated, truncated, _ = env.step(env.action_space.sample())
     assert np.isfinite(reward)
     assert isinstance(terminated, bool) and isinstance(truncated, bool)
+
+
+@pytest.mark.skipif(
+    not os.environ.get("BOPTEST_URL"),
+    reason="needs a running BOPTEST server (set BOPTEST_URL)",
+)
+def test_closedloop_kpis():
+    """Closed-loop KPIs must match the golden reference run (24h episode).
+
+    Deterministic: fixed testcase, scenario, start_time, warmup and step count,
+    against the pinned BOPTEST v0.8.0 server image.
+    """
+    import json
+    from pathlib import Path
+
+    import generate_boptest_golden as gen
+
+    from boptest_mpc.run_baseline import run
+
+    golden_path = Path(gen.GOLDEN_PATH).parent / "boptest_closedloop_golden.json"
+    with open(golden_path) as f:
+        golden = json.load(f)
+
+    results_path = golden_path.parent.parent / "_closedloop_current.json"
+    args = golden["args"]
+    run(
+        url=os.environ["BOPTEST_URL"],
+        n_horizon=args["n_horizon"],
+        step_period=args["step_period"],
+        episode_hours=args["episode_hours"],
+        output=str(results_path.with_suffix(".png")),
+        save_results=str(results_path),
+    )
+    with open(results_path) as f:
+        current = json.load(f)
+
+    # time_rat is wall-clock based and excluded from the comparison.
+    for key in ("cost_tot", "tdis_tot", "ener_tot", "emis_tot", "pele_tot"):
+        assert current["kpis"][key] == pytest.approx(golden["kpis"][key], rel=1e-3), key
+    assert current["total_reward"] == pytest.approx(golden["total_reward"], rel=1e-3)
+    np.testing.assert_allclose(current["u"], golden["u"], atol=1e-6)
+    np.testing.assert_allclose(current["t_zone"], golden["t_zone"], atol=1e-3)

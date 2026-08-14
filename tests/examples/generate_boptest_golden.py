@@ -8,15 +8,21 @@ checks that the planner reproduces the stored outputs.
 
 Regenerate only when a behavior change of the planner is intended::
 
-    uv run --extra test python tests/leap_c/examples/generate_boptest_golden.py
+    uv run --extra test python tests/examples/generate_boptest_golden.py
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from leap_c.examples.boptest.planner import BoptestPlanner, BoptestPlannerConfig
+# Make the repo-root ``boptest_mpc`` package importable when run as a script.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from boptest_mpc.planner import BoptestPlanner, BoptestPlannerConfig  # noqa: E402
 
 N_HORIZON = 8
 

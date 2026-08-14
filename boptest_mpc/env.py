@@ -13,6 +13,7 @@ for registry discovery), the underlying env is created lazily on the first
 :meth:`reset`; the gym spaces are built here from static metadata.
 """
 
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,10 +22,16 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from leap_c.examples.boptest.acados_ocp import FORECAST_PARAM_NAMES
+from boptest_mpc.acados_ocp import FORECAST_PARAM_NAMES
 
-# Repo-root-relative path to the flat boptest-gym module (imported lazily).
-_BOPTEST_GYM_ROOT = Path(__file__).resolve().parents[3] / "external" / "project1-boptest-gym"
+# Path to the flat boptest-gym module (imported lazily). Defaults to the
+# repo-root-relative submodule checkout; override with BOPTEST_GYM_ROOT.
+_BOPTEST_GYM_ROOT = Path(
+    os.environ.get(
+        "BOPTEST_GYM_ROOT",
+        Path(__file__).resolve().parents[1] / "external" / "project1-boptest-gym",
+    )
+)
 
 # BOPTEST measurement used as the MPC state (zone operative temperature [K]).
 _STATE_POINT = "reaTZon_y"
@@ -127,6 +134,12 @@ class BoptestEnv(gym.Env):
         """Create the underlying ``BoptestGymEnv`` (contacts the server)."""
         if self._core is not None:
             return
+        if not _BOPTEST_GYM_ROOT.is_dir():
+            raise FileNotFoundError(
+                f"boptest-gym checkout not found at {_BOPTEST_GYM_ROOT}; initialize the "
+                "submodule (git submodule update --init external/project1-boptest-gym) "
+                "or point BOPTEST_GYM_ROOT at a checkout."
+            )
         if str(_BOPTEST_GYM_ROOT) not in sys.path:
             # boptest-gym is a flat repo; its root must be importable for both
             # ``boptestGymEnv`` and its ``examples`` package.

@@ -7,10 +7,10 @@ from typing import Any
 import numpy as np
 import torch
 
-from leap_c.examples.boptest.acados_ocp import FORECAST_PARAM_NAMES, export_parametric_ocp
+from boptest_mpc.acados_ocp import FORECAST_PARAM_NAMES, export_parametric_ocp
+from boptest_mpc.planner_base import ParameterizedPlanner
 from leap_c.ocp.acados.diff_mpc import collate_acados_diff_mpc_ctx
 from leap_c.ocp.acados.torch import AcadosDiffMpcCtx, AcadosDiffMpcTorch
-from leap_c.planner import ParameterizedPlanner
 from leap_c.utils.parameters import broadcast_default_param
 
 

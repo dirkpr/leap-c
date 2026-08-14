@@ -14,7 +14,7 @@ the ``external/project1-boptest`` submodule::
 
 and then (default ``--url http://127.0.0.1``)::
 
-    python scripts/boptest/run_baseline.py
+    python -m boptest_mpc.run_baseline
 """
 
 import json
@@ -24,9 +24,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from leap_c.examples.boptest.env import BoptestEnv, BoptestEnvConfig
-from leap_c.examples.boptest.planner import BoptestPlanner, BoptestPlannerConfig
-from leap_c.planner import ControllerFromPlanner
+from boptest_mpc.env import BoptestEnv, BoptestEnvConfig
+from boptest_mpc.planner import BoptestPlanner, BoptestPlannerConfig
+from boptest_mpc.planner_base import ControllerFromPlanner
 
 KELVIN = 273.15
 
