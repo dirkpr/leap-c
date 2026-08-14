@@ -2,16 +2,16 @@
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import torch
 
 from boptest_mpc.acados_ocp import FORECAST_PARAM_NAMES, export_parametric_ocp
 from boptest_mpc.planner_base import ParameterizedPlanner
-from leap_c.ocp.acados.diff_mpc import collate_acados_diff_mpc_ctx
-from leap_c.ocp.acados.torch import AcadosDiffMpcCtx, AcadosDiffMpcTorch
-from leap_c.utils.parameters import broadcast_default_param
+from leap_c.parameters.utils import broadcast_default_param
+from leap_c.torch import AcadosDiffMpcCtx, AcadosDiffMpcTorch
+from leap_c.utils.collate import collate_acados_diff_mpc_ctx
 
 
 @dataclass(kw_only=True)
@@ -47,7 +47,7 @@ class BoptestPlanner(ParameterizedPlanner[AcadosDiffMpcCtx]):
     """
 
     cfg: BoptestPlannerConfig
-    collate_fn_map = {AcadosDiffMpcCtx: collate_acados_diff_mpc_ctx}
+    collate_fn_map: ClassVar[dict] = {AcadosDiffMpcCtx: collate_acados_diff_mpc_ctx}
 
     def __init__(
         self,

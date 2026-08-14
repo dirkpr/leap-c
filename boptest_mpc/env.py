@@ -17,6 +17,7 @@ import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar
 
 import gymnasium as gym
 import numpy as np
@@ -97,7 +98,7 @@ class BoptestEnvConfig:
 class BoptestEnv(gym.Env):
     """leap-c-aligned wrapper around ``BoptestGymEnv`` for the heat-pump case."""
 
-    metadata = {"render_modes": []}
+    metadata: ClassVar[dict] = {"render_modes": []}
 
     def __init__(self, cfg: BoptestEnvConfig | None = None, render_mode: str | None = None):
         super().__init__()
@@ -144,7 +145,7 @@ class BoptestEnv(gym.Env):
             # boptest-gym is a flat repo; its root must be importable for both
             # ``boptestGymEnv`` and its ``examples`` package.
             sys.path.insert(0, str(_BOPTEST_GYM_ROOT))
-        from boptestGymEnv import BoptestGymEnv  # noqa: PLC0415 (lazy, heavy import)
+        from boptestGymEnv import BoptestGymEnv
 
         observations = {_STATE_POINT: _SIGNAL_BOUNDS[_STATE_POINT]}
         for point in _FORECAST_POINTS:

@@ -1,7 +1,8 @@
 """Module defining the abstract interface for differentiable, parameterized planners in PyTorch."""
 
 from abc import ABCMeta, abstractmethod
-from typing import Any, Callable, Generic
+from collections.abc import Callable
+from typing import Any, Generic
 
 import gymnasium as gym
 from numpy import ndarray

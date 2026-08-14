@@ -19,8 +19,13 @@ it is a poorer fit for a first MPC example.)
 | `env.py` | `BoptestEnv`: thin adapter reusing `BoptestGymEnv`; exposes a leap-c `Dict` observation `{state, forecast:{...}}` and a `Box(0,1)` action. The heavy `BoptestGymEnv` (needs a server) is created lazily on the first `reset()`. |
 | `acados_ocp.py` | `export_parametric_ocp`: R1C1 zone model + electricity-cost / soft comfort-band cost. |
 | `planner.py` | `BoptestPlanner`: differentiable-MPC planner over the OCP. |
+| `controller.py`, `planner_base.py` | Vendored `ParameterizedController` / `ParameterizedPlanner` / `ControllerFromPlanner` base classes (removed from leap-c core in the core-only restructure). |
+| `run_baseline.py` | Closed-loop rollout script against a running BOPTEST server. |
 
-Registered as `boptest` in `leap_c/examples/__init__.py` (env + planner).
+The package lives at the repo top level (outside `leap_c`) because leap-c core is
+example-free since the core-only restructure. It is deliberately *not* named
+`examples` — boptest-gym is a flat repo whose own top-level `examples` package
+would clash with it on `sys.path`.
 
 ## Prerequisites
 
@@ -57,24 +62,42 @@ Stop everything with `docker compose down` (built images stay cached).
 ## Running the example
 
 ```bash
-python scripts/boptest/run_baseline.py --url http://127.0.0.1 --N 12 --episode-hours 4
+uv run --extra boptest python -m boptest_mpc.run_baseline --url http://127.0.0.1 --N 12 --episode-hours 4
 ```
 
 This runs a closed-loop rollout (planner reads state + forecasts, applies the
 heat-pump modulation), prints the BOPTEST core KPIs, and saves a plot of the
-zone temperature vs. the comfort band and the applied action.
+zone temperature vs. the comfort band and the applied action. With
+`--save-results PATH` the KPIs and trajectories are also written as JSON.
 
-## Offline tests (no server)
+## Tests and golden references
 
 The planner / OCP is testable without a server:
 
 ```bash
-TEST_ENV=boptest uv run --extra test python -m pytest tests/leap_c/examples/test_boptest.py
+uv run --extra test --extra boptest python -m pytest tests/examples
 ```
 
-The env round-trip test is skipped unless `BOPTEST_URL` is set. The generic
-`tests/leap_c/test_scripts.py` smoke test likewise skips `boptest` unless
-`BOPTEST_URL` is set.
+`test_golden_regression` checks the planner outputs against
+`tests/examples/golden/boptest_planner_golden.npz`, captured before the
+core-only restructure — it anchors behavioral equivalence across refactors.
+Regenerate it **only when a behavior change is intended**:
+
+```bash
+uv run --extra test --extra boptest python tests/examples/generate_boptest_golden.py
+```
+
+The env round-trip test and the closed-loop KPI test (compared against
+`tests/examples/golden/boptest_closedloop_golden.json`, same regeneration
+caveat: rerun `run_baseline.py --save-results` onto it) are skipped unless
+`BOPTEST_URL` is set, e.g.:
+
+```bash
+BOPTEST_URL=http://127.0.0.1 uv run --extra test --extra boptest python -m pytest tests/examples
+```
+
+These example tests are local-only; CI runs `tests/leap_c` (core) and the
+notebook smoke tests.
 
 ## Parameters and forecasts
 

@@ -1,6 +1,6 @@
 default_language_version:
   python: python3.11
-files: '^(tests|leap_c|scripts)(/|\\).*\.py$'
+files: '^(tests|leap_c|scripts|boptest_mpc)(/|\\).*\.py$'
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
   # Ruff version.

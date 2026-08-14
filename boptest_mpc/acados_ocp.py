@@ -20,7 +20,7 @@ import gymnasium as gym
 import numpy as np
 from acados_template import AcadosOcp
 
-from leap_c.ocp.acados.parameters import AcadosParameterManager
+from leap_c.parameters import AcadosParameterManager
 
 # Canonical order of the forecast / exogenous quantities fed to the OCP as
 # non-differentiable stagewise parameters. The environment decodes its flat

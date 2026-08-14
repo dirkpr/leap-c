@@ -57,7 +57,7 @@ def test_forecast_names_consistent():
 @pytest.mark.parametrize("batch_size", [1, 4])
 def test_forward_shapes_and_bounds(planner: BoptestPlanner, batch_size: int):
     obs = _make_obs(batch_size=batch_size)
-    ctx, u0, x, u, value = planner.forward(obs)
+    _ctx, u0, x, _u, value = planner.forward(obs)
 
     assert u0.shape == (batch_size, 1)
     assert torch.isfinite(u0).all()

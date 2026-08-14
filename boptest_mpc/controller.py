@@ -1,7 +1,8 @@
 """Module defining abstract interfaces of differentiable, parameterized controllers in PyTorch."""
 
 from abc import ABCMeta, abstractmethod
-from typing import Any, Callable, Generic, Protocol, TypeVar
+from collections.abc import Callable
+from typing import Any, Generic, Protocol, TypeVar
 
 import gymnasium as gym
 from numpy import ndarray
